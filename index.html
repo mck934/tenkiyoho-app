@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="UTF-8">
+    <title>福岡県天気予報アプリ</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f0f8ff;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            max-width: 750px;
+            width: 100%;
+        }
+
+        .radios {
+            margin-top: 20px;
+            margin-bottom: 15px;
+        }
+
+        .date-select {
+            margin-bottom: 20px;
+        }
+
+        .area {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        div[class*="Result"] {
+            margin: 6px 0;
+            font-weight: bold;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .results {
+            text-align: left;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>福岡県内 地域別 天気予報</h1>
+        <div class="radios"></div>
+        <br>
+        <div class="area"></div>
+        <br>
+        <label for="daySelect">日付を選択：</label>
+        <select id="daySelect">
+            <option value="0">今日</option>
+            <option value="1">明日</option>
+        </select>
+        <br>
+        <div class="results">
+
+            <!-- <p class="hidden">天気</p> -->
+            <div class="weatherTodayResult"></div>
+            <div class="weatherTomorrowResult"></div>
+            <!-- <p class="hidden">風</p> -->
+            <div class="windTodayResult"></div>
+            <div class="windTomorrowResult"></div>
+            <!-- <p class="hidden">波</p> -->
+            <div class="waveTodayResult"></div>
+            <div class="waveTomorrowResult"></div>
+            <!-- <p class="hidden">降水確率</p> -->
+            <div class="popsTodayMorning"></div>
+            <div class="popsTodayAfternoon"></div>
+            <div class="popsTodayEvening"></div>
+        </div>
+    </div>
+
+    <script>
+        // 福岡県の天気予報JSON取得
+        fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/400000.json`)
+            // 取得したデータをJSONとしてパース（解析）します。
+            .then(function (result) {
+                return result.json();
+                // パースしたデータを元に処理を行う部分です。
+            }).then(function (json) {
+
+                // HTMLの各表示場所をJavaScriptの変数に入れて操作しやすくしています。
+                const radiosDiv = document.querySelector('.radios');
+                const areaDiv = document.querySelector(`.area`);
+                const weatherTodayResultDiv = document.querySelector('.weatherTodayResult');
+                const weatherTomorrowResultDiv = document.querySelector('.weatherTomorrowResult');
+                const windTodayResultDiv = document.querySelector('.windTodayResult');
+                const windTomorrowResultDiv = document.querySelector('.windTomorrowResult');
+                const waveTodayResultDiv = document.querySelector('.waveTodayResult');
+                const waveTomorrowResultDiv = document.querySelector('.waveTomorrowResult');
+                const popsTodayResultDiv = document.querySelector('.popsTodayResult');
+                const popsTomorrowResultDiv = document.querySelector('.popsTomorrowResult');
+
+                // json[0].timeSeries[0] は天気や風、波などのテキスト情報が入っているデータ。 areas は福岡県内の複数の地域ごとの配列です。
+                const areas = json[0].timeSeries[0].areas;
+                // json[0].timeSeries[1] は降水確率（pops）のデータが入っているもの。 areas は福岡県内の複数の地域ごとの配列です。
+                const areas2 = json[0].timeSeries[1].areas;
+
+                const daySelect = document.getElementById('daySelect');
+                let selectedAreaIndex = null;  // 選択された地域のindexを保持
+
+                // 各地域についてラジオボタン生成
+                areas.forEach((area, index) => {
+                    const areaName = area.area.name;
+
+                    // ラジオボタン
+                    const radio = document.createElement('input');
+                    radio.type = 'radio';
+                    radio.name = 'area';
+                    radio.id = `area${index}`;
+                    radio.value = index;
+
+                    // ラベル
+                    const label = document.createElement('label');
+                    label.htmlFor = `area${index}`;
+                    label.textContent = areaName;
+
+                    // イベント：選択時に天気を表示
+                    radio.addEventListener('change', function () {
+                        selectedAreaIndex = index;
+
+                        const weatherToday = area.weathers[0];
+                        const weatherTomorrow = area.weathers[1];
+
+                        const windToday = area.winds[0];
+                        const windTomorrow = area.winds[1];
+                        // wavesがあるかチェック
+                        const waveToday = area.waves && area.waves.length > 0 ? area.waves[0] : null;
+                        const waveTomorrow = area.waves && area.waves.length > 0 ? area.waves[1] : null;
+
+                        // 降水確率のエリアを取得
+                        const matchedPops = areas2.find(p => p.area.name === areaName);
+                        const popsToday = matchedPops ? matchedPops.pops.slice(0, 3) : ['情報なし', '情報なし', '情報なし'];
+                        const popsTodayMorning = document.querySelector('.popsTodayMorning');
+                        const popsTodayAfternoon = document.querySelector('.popsTodayAfternoon');
+                        const popsTodayEvening = document.querySelector('.popsTodayEvening');
+
+                        console.log("areaName:", areaName);
+                        console.log("matchedPops:", matchedPops);
+
+                        areaDiv.textContent = `　${areaName}`;
+                        weatherTodayResultDiv.textContent = `天気：${weatherToday}`;
+                        weatherTomorrowResultDiv.textContent = `天気：${weatherTomorrow}`;
+                        windTodayResultDiv.textContent = `風：${windToday}`;
+                        windTomorrowResultDiv.textContent = `風：${windTomorrow}`;
+                        if (waveToday) {
+                            waveTodayResultDiv.textContent = `波：${waveToday}`;
+                        } else {
+                            waveTodayResultDiv.textContent = `波：情報なし`;
+                        }
+                        if (waveTomorrow) {
+                            waveTomorrowResultDiv.textContent = `波：${waveTomorrow}`;
+                        } else {
+                            waveTomorrowResultDiv.textContent = `波：情報なし`;
+                        }
+
+                        // 今日の降水確率（午前、午後、夕方〜夜）
+                        popsTodayMorning.textContent = `降水確率（午前）：${popsToday[0]}%`;
+                        popsTodayAfternoon.textContent = `降水確率（午後）：${popsToday[1]}%`;
+                        popsTodayEvening.textContent = `降水確率（夕方〜夜）：${popsToday[2]}%`;
+
+                        // 代わりに現在のプルダウンの値で表示切り替えを行う。
+                        updateVisibleDay(daySelect.value);
+
+                        // 「天気」「風」などの見出し<p>も表示
+                        //     document.querySelectorAll('p.hidden').forEach(p => {
+                        //     p.classList.remove('hidden');
+                        // });
+
+                    });
+
+                    // 画面に追加
+                    radiosDiv.appendChild(radio);
+                    radiosDiv.appendChild(label);
+                    radiosDiv.appendChild(document.createElement('br'));
+                });
+
+                // 日付プルダウンが変更された時に表示切替する関数
+                daySelect.addEventListener('change', function () {
+                    if (selectedAreaIndex === null) return; // 地域が選ばれてなければ何もしない
+                    updateVisibleDay(daySelect.value);
+                });
+
+                // 日付に応じて表示・非表示を切り替える関数
+                function updateVisibleDay(dayIndex) {
+                    // 0=今日、1=明日、2=明後日
+                    // 天気
+                    weatherTodayResultDiv.classList.toggle('hidden', dayIndex !== '0');
+                    weatherTomorrowResultDiv.classList.toggle('hidden', dayIndex !== '1');
+                    // 風
+                    windTodayResultDiv.classList.toggle('hidden', dayIndex !== '0');
+                    windTomorrowResultDiv.classList.toggle('hidden', dayIndex !== '1');
+                    // 波
+                    waveTodayResultDiv.classList.toggle('hidden', dayIndex !== '0');
+                    waveTomorrowResultDiv.classList.toggle('hidden', dayIndex !== '1');
+                    // 降水確率
+                    popsTodayResultDiv.classList.toggle('hidden', dayIndex !== '0');
+                    popsTomorrowResultDiv.classList.toggle('hidden', dayIndex !== '1');
+                }
+
+            })
+            .catch(error => {
+                console.error('エラー:', error);
+            });
+    </script>
+</body>
+
+</html>
